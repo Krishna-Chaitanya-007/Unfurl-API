@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Link Preview Generator</title>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; background: #f0f2f5; display: flex; flex-direction: column; align-items: center; padding-top: 50px; }
+        
+        /* Input Area */
+        .input-group { display: flex; gap: 10px; margin-bottom: 30px; }
+        input { padding: 10px; width: 300px; border: 1px solid #ccc; border-radius: 5px; }
+        button { padding: 10px 20px; background: #007bff; color: white; border: none; border-radius: 5px; cursor: pointer; }
+        button:hover { background: #0056b3; }
+
+        /* The Card (Facebook/WhatsApp Style) */
+        .card {
+            width: 300px;
+            background: white;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            display: none; /* Hidden until we get data */
+            transition: transform 0.2s;
+            cursor: pointer;
+        }
+        .card:hover { transform: translateY(-3px); }
+
+        .card-image {
+            width: 100%;
+            height: 160px;
+            background-color: #e1e4e8;
+            background-size: cover;
+            background-position: center;
+        }
+
+        .card-content { padding: 12px; }
+        
+        .card-title {
+            font-size: 16px;
+            font-weight: bold;
+            margin: 0 0 5px 0;
+            color: #1c1e21;
+            /* Limit to 2 lines */
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+
+        .card-desc {
+            font-size: 12px;
+            color: #606770;
+            margin-bottom: 8px;
+            /* Limit to 2 lines */
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+
+        .card-footer {
+            font-size: 10px;
+            color: #606770;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="input-group">
+        <input type="text" id="urlInput" placeholder="Paste a link (YouTube, Amazon, Blog)...">
+        <button onclick="getPreview()">Preview</button>
+    </div>
+
+    <div class="card" id="previewCard">
+        <div class="card-image" id="cardImg"></div>
+        <div class="card-content">
+            <h3 class="card-title" id="cardTitle">Loading...</h3>
+            <p class="card-desc" id="cardDesc">Description goes here...</p>
+            <div class="card-footer" id="cardSite">WEBSITE.COM</div>
+        </div>
+    </div>
+
+    <script>
+        async function getPreview() {
+            const url = document.getElementById('urlInput').value;
+            const card = document.getElementById('previewCard');
+            
+            // Simple visual feedback
+            card.style.display = 'block';
+            document.getElementById('cardTitle').innerText = "Fetching metadata...";
+            
+            try {
+                // 1. CALL YOUR LOCAL API
+                const response = await fetch(`http://localhost:3000/preview?url=${encodeURIComponent(url)}`);
+                const result = await response.json();
+
+                if (result.success) {
+                    const data = result.data;
+                    
+                    // 2. INJECT DATA INTO HTML
+                    document.getElementById('cardTitle').innerText = data.title;
+                    document.getElementById('cardDesc').innerText = data.description;
+                    document.getElementById('cardSite').innerText = data.site_name || new URL(data.url).hostname;
+                    
+                    if (data.image) {
+                        document.getElementById('cardImg').style.backgroundImage = `url('${data.image}')`;
+                        document.getElementById('cardImg').style.height = '160px';
+                    } else {
+                        document.getElementById('cardImg').style.height = '0px'; // Hide if no image
+                    }
+                } else {
+                    alert("Could not extract data from this URL");
+                }
+            } catch (error) {
+                console.error(error);
+                alert("Ensure your Node.js server is running on port 3000!");
+            }
+        }
+    </script>
+</body>
+</html>
